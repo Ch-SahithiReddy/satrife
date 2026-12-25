@@ -1,0 +1,12 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.DS_Store
+*.log
+
+# Keep fine-tuned weights private (code-only public repo)
+checkpoints/*.pkl
+checkpoints/*.pt
+checkpoints/*.pth
