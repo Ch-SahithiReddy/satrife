@@ -15,25 +15,23 @@ Acquiring higher temporal frequency through additional satellite passes is expen
 
 Rather than predicting pixels directly from scratch, SatRIFE estimates dense **bidirectional optical flow** in a coarse-to-fine pyramid and warps both endpoint frames before adaptive fusion:
 
-```text
-Input Pair (T0, T2) [256×256 RGB]
-        │
-        ▼
-┌──────────────────────────────────────────────────────────┐
-│  IFNet — 3 Cascaded IFBlocks (scales: 4 → 2 → 1)         │
-│  • 90-channel residual conv blocks with PReLU            │
-│  • Bidirectional symmetry-enforced flow (T0→T2 & T2→T0)  │
-│  • Transposed-conv upsampling of flow + occlusion mask   │
-└──────────────────────────┬───────────────────────────────┘
-                           │
-                           ▼
-        Differentiable Backward Warping of T0 & T2
-                           │
-                           ▼
-     Learned Sigmoid Mask Fusion:  M ⊙ Warp(T0) + (1 − M) ⊙ Warp(T2)
-                           │
-                           ▼
-     Predicted Mid-Frame T1  ──►  PSNR (dB) & SSIM Scoring
+```mermaid
+flowchart TD
+    A["Consecutive Satellite Captures (T0, T2 — 256×256 RGB)"] --> B
+
+    subgraph IFNet["IFNet Multi-Scale Flow Pyramid (model/IFNet_HDv3.py)"]
+        direction LR
+        B["IFBlock 0 (Scale 1/4)\nCoarse Motion & Mask"] --> C["IFBlock 1 (Scale 1/2)\nMid-Scale Refinement"]
+        C --> D["IFBlock 2 (Scale 1/1)\nFine Geometry & Mask"]
+    end
+
+    D --> E["Symmetric Bidirectional Flow\n(T0 → T2 and T2 → T0 Averaged)"]
+    D --> F["Learned Sigmoid Occlusion Mask (M)"]
+    E --> G["Differentiable Backward Warping\nWarp(T0) & Warp(T2)"]
+    F --> H["Adaptive Frame Fusion\nM · Warp(T0) + (1 − M) · Warp(T2)"]
+    G --> H
+    H --> I["Synthesized Mid-Frame (T1)"]
+    I --> J["Optional Ground-Truth Evaluation\nPSNR (dB) & SSIM"]
 ```
 
 ### Key Technical Details
